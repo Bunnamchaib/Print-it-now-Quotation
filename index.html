@@ -254,17 +254,15 @@ input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(-
     <form id="loginForm" autocomplete="on">
       <div>
         <h2>เข้าสู่ระบบ</h2>
-        <p class="sub">ใส่ข้อมูลที่ตั้งไว้ใน Code.gs และ URL ของ Web App</p>
+        <p class="sub">ใช้บัญชีที่ตั้งไว้ในรายการ USERS ของ Code.gs</p>
       </div>
-      <div class="f"><label for="lUrl">Google Apps Script Web App URL</label>
-        <input id="lUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycbzMGwmpYyyB_IB5F1ehnevappdiyZgZely79gatiRYJUJXPrl7zJLrqP72UdrtB2vm0jw/exec"></div>
       <div class="f"><label for="lUser">ชื่อผู้ใช้</label>
         <input id="lUser" type="text" autocomplete="username" required></div>
       <div class="f"><label for="lPass">รหัสผ่าน</label>
         <input id="lPass" type="password" autocomplete="current-password" required></div>
       <div id="lErr" class="lerr" hidden></div>
       <button class="btn primary block" id="lBtn" type="submit" style="height:42px;font-size:14px">เข้าสู่ระบบ</button>
-      <div class="hint">URL จะถูกจำไว้ในเบราว์เซอร์นี้ ส่วนรหัสผ่านจะอยู่เฉพาะในแท็บนี้จนกว่าจะปิดหน้าต่าง</div>
+      <div class="hint">รหัสผ่านจะอยู่เฉพาะในแท็บนี้จนกว่าจะปิดหน้าต่าง</div>
     </form>
   </div>
 </div>
@@ -394,6 +392,8 @@ input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(-
 
 <script>
 'use strict';
+/* ===== CONFIG: วาง Web App URL (ลงท้าย /exec) ตรงนี้ที่เดียว ===== */
+const GAS_URL = '';   // เช่น 'https://script.google.com/macros/s/AKfycbwDVrCtll2HCtRQtMuCpwkJX0M7Tc4awzC-ujzUD43s5W2tvj5Kloy49Fm2qXCHYnU72g/exec'
 /* =====================================================================
    Print it now 3D — Quotation System (frontend)
    ===================================================================== */
@@ -454,7 +454,7 @@ const rateOf = m => (MATERIALS.find(x => x[0] === m) || [])[1];
 const I18N = {
   th: {
     locale: 'th-TH-u-ca-buddhist', title: 'ใบเสนอราคา', tagline: 'บริการพริ้นท์ 3D ระบบ FDM', tel: 'โทร', email: 'อีเมล',
-    quoteNo: 'เลขที่', date: 'วันที่', valid: 'ยืนราคาถึง', customer: 'ลูกค้า', contact: 'ช่องทางติดต่อ', shipTo: 'ที่อยู่จัดส่ง',
+    quoteNo: 'เลขที่', date: 'วันที่', valid: 'ยืนราคาถึง', issuedBy: 'ผู้ออก', customer: 'ลูกค้า', contact: 'ช่องทางติดต่อ', shipTo: 'ที่อยู่จัดส่ง',
     no: '#', desc: 'รายการ', breakdown: 'รายละเอียดต้นทุน', qty: 'จำนวน', amount: 'จำนวนเงิน',
     material: 'วัสดุ', color: 'สี', layer: 'ความละเอียดชั้น', infill: 'เนื้อใน',
     matCost: 'ค่าวัสดุ', timeCost: 'ค่าเวลาพิมพ์', unit: 'ราคาต่อชิ้น', g: 'ก.', hr: 'ชม.',
@@ -470,7 +470,7 @@ const I18N = {
   },
   en: {
     locale: 'en-GB', title: 'Quotation', tagline: 'FDM 3D Printing Service', tel: 'Tel', email: 'Email',
-    quoteNo: 'Quote No.', date: 'Date', valid: 'Valid until', customer: 'Customer', contact: 'Contact', shipTo: 'Shipping address',
+    quoteNo: 'Quote No.', date: 'Date', valid: 'Valid until', issuedBy: 'Issued by', customer: 'Customer', contact: 'Contact', shipTo: 'Shipping address',
     no: '#', desc: 'Item', breakdown: 'Cost breakdown', qty: 'Qty', amount: 'Amount',
     material: 'Material', color: 'Color', layer: 'Layer height', infill: 'Infill',
     matCost: 'Material', timeCost: 'Print time', unit: 'Unit price', g: 'g', hr: 'hr',
@@ -480,13 +480,13 @@ const I18N = {
     payMethods: 'Payment methods', bank: 'Bank transfer / PromptPay', cash: 'Cash', other: 'Other',
     notes: 'Notes', stdTitle: 'General terms',
     std: ['Dimensions may vary by about ±0.2 mm, typical for FDM printing.', 'Layer lines are visible by nature of the FDM process; colors may differ slightly from on-screen images.', 'Production starts once the order is confirmed and payment is received as stated.'],
-    sellerSign: 'Issued by', buyerSign: 'Customer approval', thanks: 'Thank you for choosing Print it now 3D',
+    sellerSign: 'Authorized signature', buyerSign: 'Customer approval', thanks: 'Thank you for choosing Print it now 3D',
     colors: { Black: 'Black', Grey: 'Grey', White: 'White', Red: 'Red' },
     extra: { design: 'Design / 3D CAD', repair: 'Model repair', finish: 'Finishing (sanding / painting)', support: 'Support removal & cleanup', rush: 'Rush order' }
   },
   cn: {
     locale: 'zh-CN', title: '报价单', tagline: 'FDM 3D 打印服务', tel: '电话', email: '邮箱',
-    quoteNo: '报价单号', date: '日期', valid: '有效期至', customer: '客户', contact: '联系方式', shipTo: '收货地址',
+    quoteNo: '报价单号', date: '日期', valid: '有效期至', issuedBy: '开单人', customer: '客户', contact: '联系方式', shipTo: '收货地址',
     no: '#', desc: '项目', breakdown: '费用明细', qty: '数量', amount: '金额',
     material: '材料', color: '颜色', layer: '层高', infill: '填充',
     matCost: '材料费', timeCost: '打印工时费', unit: '单价', g: '克', hr: '小时',
@@ -507,7 +507,7 @@ const LS = { url: 'pin3d_url', user: 'pin3d_user', shop: 'pin3d_shop', crm: 'pin
 const SS_PASS = 'pin3d_pass';
 
 /* ---------- state ---------- */
-let creds = { url: '', user: '', pass: '' };
+let creds = { url: '', user: '', pass: '', name: '' };
 let SHOP = Object.assign({ phone: '08x-xxx-xxxx', line: '@printitnow3d', email: 'hello@printitnow3d.com', address: 'กรุงเทพมหานคร ประเทศไทย', bankInfo: '' }, safeParse(lsGet(LS.shop), {}));
 let CRM = safeParse(lsGet(LS.crm), []);
 let lang = ['th', 'en', 'cn'].includes(lsGet(LS.lang)) ? lsGet(LS.lang) : 'th';
@@ -528,9 +528,9 @@ function nextNo(peek) {
   return `PIN-${ymd}-${String(n).padStart(3, '0')}`;
 }
 function blankQuote() {
-  return { quoteNo: '', date: todayISO(), validDays: 15, customer: { name: '', contact: '', address: '' }, items: [newItem()], extras: [], shipping: '', payTerms: 'full', payMethods: { bank: true, cash: false, other: false, otherText: '' }, notes: '', stdTerms: true, rowIndex: null };
+  return { quoteNo: '', date: todayISO(), validDays: 15, customer: { name: '', contact: '', address: '' }, items: [newItem()], extras: [], shipping: '', payTerms: 'full', payMethods: { bank: true, cash: false, other: false, otherText: '' }, notes: '', stdTerms: true, rowIndex: null, issuedBy: '' };
 }
-function newQuote() { const q = blankQuote(); q.quoteNo = nextNo(); return q; }
+function newQuote() { const q = blankQuote(); q.quoteNo = nextNo(); q.issuedBy = creds.name || ''; return q; }
 function normalizeQuote(r) {
   const q = Object.assign(blankQuote(), r || {});
   q.customer = Object.assign({ name: '', contact: '', address: '' }, (r && r.customer) || {});
@@ -545,7 +545,7 @@ function normalizeQuote(r) {
 function fromServer(s) {
   const o = s.options || {};
   if (['th', 'en', 'cn'].includes(o.lang)) setLang(o.lang, true);
-  return normalizeQuote({ quoteNo: s.quoteNo, date: s.date || todayISO(), validDays: o.validDays ?? 15, customer: s.customer, items: s.items, extras: o.extras, shipping: o.shipping ?? '', payTerms: o.payTerms || 'full', payMethods: o.payMethods, notes: o.notes || '', stdTerms: o.stdTerms !== false, rowIndex: s.rowIndex });
+  return normalizeQuote({ quoteNo: s.quoteNo, date: s.date || todayISO(), validDays: o.validDays ?? 15, customer: s.customer, items: s.items, extras: o.extras, shipping: o.shipping ?? '', payTerms: o.payTerms || 'full', payMethods: o.payMethods, notes: o.notes || '', stdTerms: o.stdTerms !== false, rowIndex: s.rowIndex, issuedBy: s.issuedBy || '' });
 }
 
 /* ---------- calculation ---------- */
@@ -606,15 +606,15 @@ function apiFail(e) {
 /* ---------- login ---------- */
 async function doLogin(ev) {
   ev.preventDefault();
-  const url = $('#lUrl').value.trim();
   const btn = $('#lBtn'), err = $('#lErr');
   err.hidden = true;
-  if (!/^https:\/\//i.test(url)) { err.textContent = 'URL ต้องขึ้นต้นด้วย https:// และลงท้ายด้วย /exec'; err.hidden = false; return; }
-  creds = { url, user: $('#lUser').value.trim(), pass: $('#lPass').value };
+  if (!/^https:\/\//i.test(GAS_URL)) { err.textContent = 'ยังไม่ได้ใส่ GAS_URL — แก้ค่าคงที่ GAS_URL บนสุดของ <script> ใน index.html'; err.hidden = false; return; }
+  creds = { url: GAS_URL, user: $('#lUser').value.trim(), pass: $('#lPass').value, name: '' };
   btn.disabled = true; btn.textContent = 'กำลังตรวจสอบ…';
   try {
-    await api('login', {}, 45000);
-    lsSet(LS.url, url); lsSet(LS.user, creds.user);
+    const r = await api('login', {}, 45000);
+    creds.name = r.name || creds.user;
+    lsSet(LS.user, creds.user);
     try { sessionStorage.setItem(SS_PASS, creds.pass); } catch (e) { /* ignore */ }
     enterApp();
   } catch (e) {
@@ -627,17 +627,18 @@ function logout() {
   $('#app').hidden = true; $('#gate').hidden = false;
 }
 async function tryAutoLogin() {
-  const url = lsGet(LS.url), user = lsGet(LS.user);
+  const user = lsGet(LS.user);
   let pass = ''; try { pass = sessionStorage.getItem(SS_PASS) || ''; } catch (e) { /* ignore */ }
-  if (url) $('#lUrl').value = url;
   if (user) $('#lUser').value = user;
-  if (url && user && pass) {
-    creds = { url, user, pass };
-    try { await api('login', {}, 30000); enterApp(); return; } catch (e) { creds.pass = ''; }
+  if (GAS_URL && user && pass) {
+    creds = { url: GAS_URL, user, pass, name: '' };
+    try { const r = await api('login', {}, 30000); creds.name = r.name || user; enterApp(); return; } catch (e) { creds.pass = ''; }
   }
 }
 function enterApp() {
   $('#gate').hidden = true; $('#app').hidden = false;
+  if (!Q.issuedBy || !Q.rowIndex) Q.issuedBy = creds.name || Q.issuedBy || '';
+  renderDoc();
   syncCustomers();
   fitPaper();
 }
@@ -943,7 +944,7 @@ function renderDoc() {
   <div class="d-head">${DOC_LAYERS}
     <div class="d-brand"><h1>Print it now 3D</h1><div class="tag">${t.tagline}</div><div class="d-contact">${contact}</div></div>
     <div class="d-meta"><div class="title">${t.title}</div>
-      <table><tr><td>${t.quoteNo}</td><td>${esc(q.quoteNo) || '—'}</td></tr><tr><td>${t.date}</td><td>${fd(q.date)}</td></tr><tr><td>${t.valid}</td><td>${fd(q.date, +q.validDays || 0)}</td></tr></table></div>
+      <table><tr><td>${t.quoteNo}</td><td>${esc(q.quoteNo) || '—'}</td></tr><tr><td>${t.date}</td><td>${fd(q.date)}</td></tr><tr><td>${t.valid}</td><td>${fd(q.date, +q.validDays || 0)}</td></tr>${q.issuedBy ? `<tr><td>${t.issuedBy}</td><td>${esc(q.issuedBy)}</td></tr>` : ''}</table></div>
   </div><div class="d-bar"></div>
   <div class="d-body">
     <div class="d-cust brk"><div><h4>${t.customer}</h4><div class="v">${esc(q.customer.name) || '—'}</div></div>
@@ -965,7 +966,7 @@ function renderDoc() {
         ${split ? `<div class="tr sm"><span>${t.deposit}</span><b>${m(c.total * 0.5)}</b></div><div class="tr sm"><span>${t.balance}</span><b>${m(c.total * 0.5)}</b></div>` : ''}
       </div>
     </div>
-    <div class="d-sign brk"><div><i></i>${t.sellerSign}</div><div><i></i>${t.buyerSign}</div></div>
+    <div class="d-sign brk"><div><i></i>${t.sellerSign}${q.issuedBy ? `<br>(${esc(q.issuedBy)})` : ''}</div><div><i></i>${t.buyerSign}</div></div>
     <div class="d-foot">${t.thanks}</div>
   </div>`;
   fitPaper();
@@ -1036,8 +1037,8 @@ async function saveQuote() {
   busy(true, 'กำลังบันทึกลง Google Sheets…');
   try {
     const r = await api('save', { quote: buildPayload() });
-    Q.rowIndex = r.rowIndex; dirty = false; syncDirtyUI(); upsertCRM(Q.customer);
-    saveDraft();
+    Q.rowIndex = r.rowIndex; Q.issuedBy = r.issuedBy || Q.issuedBy; dirty = false; syncDirtyUI(); upsertCRM(Q.customer);
+    renderDoc(); saveDraft();
     toast(`บันทึก ${Q.quoteNo} แล้ว (แถว ${r.rowIndex}${r.chunkCount ? `, รูป ${r.chunkCount} chunk` : ''})`, 'ok');
   } catch (e) { apiFail(e); }
   finally { busy(false); btn.disabled = false; }
@@ -1066,7 +1067,7 @@ function renderHistory() {
     <div class="h-item" tabindex="0" data-row="${x.RowIndex}" data-no="${esc(x.QuoteNo)}">
       <div><span class="no">${esc(x.QuoteNo)}</span> <span class="dt">${esc(x.Date)}</span></div>
       <div class="tot">฿${fmt(x.Total)}</div>
-      <div class="nm">${esc(x.CustomerName) || '—'}</div>
+      <div class="nm">${esc(x.CustomerName) || '—'}${x.IssuedBy ? ` — โดย ${esc(x.IssuedBy)}` : ''}</div>
       <button class="ib danger" data-hdel title="ลบ">${ic('trash')}</button>
     </div>`).join('')
     : `<div class="empty">${histData.length ? 'ไม่พบรายการที่ตรงกับคำค้น' : 'ยังไม่มีใบเสนอราคาในชีต<br>กด “บันทึกลงชีต” เพื่อเก็บใบแรก'}</div>`;

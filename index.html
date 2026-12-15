@@ -6,9 +6,7 @@
 <title>Print it now 3D — ใบเสนอราคา</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
   --ink:#10252E; --ink2:#183846; --teal:#0C8F8A; --teal-d:#087672; --mint:#5FD6CC;
@@ -256,11 +254,14 @@ input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(-
         <h2>เข้าสู่ระบบ</h2>
         <p class="sub">ใช้บัญชีที่ตั้งไว้ในรายการ USERS ของ Code.gs</p>
       </div>
+      <div class="f"><label for="lUrl">URL ของ Google Apps Script Web App</label>
+        <input id="lUrl" type="url" placeholder="https://script.google.com/…/exec" aria-describedby="lUrlHint" required>
+        <small class="hint" id="lUrlHint">ใช้ URL จาก Deploy ที่ลงท้ายด้วย /exec</small></div>
       <div class="f"><label for="lUser">ชื่อผู้ใช้</label>
         <input id="lUser" type="text" autocomplete="username" required></div>
       <div class="f"><label for="lPass">รหัสผ่าน</label>
         <input id="lPass" type="password" autocomplete="current-password" required></div>
-      <div id="lErr" class="lerr" hidden></div>
+      <div id="lErr" class="lerr" role="alert" hidden></div>
       <button class="btn primary block" id="lBtn" type="submit" style="height:42px;font-size:14px">เข้าสู่ระบบ</button>
       <div class="hint">รหัสผ่านจะอยู่เฉพาะในแท็บนี้จนกว่าจะปิดหน้าต่าง</div>
     </form>
@@ -392,8 +393,8 @@ input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(-
 
 <script>
 'use strict';
-/* ===== CONFIG: วาง Web App URL (ลงท้าย /exec) ตรงนี้ที่เดียว ===== */
-const GAS_URL = '';   // เช่น 'https://script.google.com/macros/s/AKfycbwDVrCtll2HCtRQtMuCpwkJX0M7Tc4awzC-ujzUD43s5W2tvj5Kloy49Fm2qXCHYnU72g/exec'
+/* ===== CONFIG: ตั้ง Web App URL เริ่มต้นได้ หรือกรอกจากหน้าเข้าสู่ระบบ ===== */
+const GAS_URL = '';
 /* =====================================================================
    Print it now 3D — Quotation System (frontend)
    ===================================================================== */
@@ -604,20 +605,37 @@ function apiFail(e) {
 }
 
 /* ---------- login ---------- */
-async function doLogin(ev) {
+function gasUrl(value) {
+  const url = typeof value === 'string' ? value.trim() : '';
+  return /^https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+\/|macros\/)s\/[\w-]+\/exec$/.test(url) ? url : '';
+}
+function doLogin(ev) {
   ev.preventDefault();
+  const url = gasUrl($('#lUrl').value);
+  if (!url) {
+    $('#lErr').textContent = 'กรุณาใส่ URL จาก Google Apps Script ที่ลงท้ายด้วย /exec';
+    $('#lErr').hidden = false;
+    $('#lUrl').focus();
+    return;
+  }
+  login(url, $('#lUser').value.trim(), $('#lPass').value);
+}
+async function login(url, user, pass) {
   const btn = $('#lBtn'), err = $('#lErr');
+  if (btn.disabled) return;
   err.hidden = true;
-  if (!/^https:\/\//i.test(GAS_URL)) { err.textContent = 'ยังไม่ได้ใส่ GAS_URL — แก้ค่าคงที่ GAS_URL บนสุดของ <script> ใน index.html'; err.hidden = false; return; }
-  creds = { url: GAS_URL, user: $('#lUser').value.trim(), pass: $('#lPass').value, name: '' };
+  creds = { url, user, pass, name: '' };
   btn.disabled = true; btn.textContent = 'กำลังตรวจสอบ…';
   try {
     const r = await api('login', {}, 45000);
-    creds.name = r.name || creds.user;
-    lsSet(LS.user, creds.user);
-    try { sessionStorage.setItem(SS_PASS, creds.pass); } catch (e) { /* ignore */ }
+    creds.name = r.name || user;
+    lsSet(LS.url, url);
+    lsSet(LS.user, user);
+    try { sessionStorage.setItem(SS_PASS, JSON.stringify({ url, user, pass })); } catch (e) { /* ignore */ }
     enterApp();
   } catch (e) {
+    creds.pass = '';
+    if (e.code === 401) logout();
     err.textContent = e.message; err.hidden = false;
   } finally { btn.disabled = false; btn.textContent = 'เข้าสู่ระบบ'; }
 }
@@ -626,14 +644,13 @@ function logout() {
   creds.pass = ''; $('#lPass').value = '';
   $('#app').hidden = true; $('#gate').hidden = false;
 }
-async function tryAutoLogin() {
-  const user = lsGet(LS.user);
-  let pass = ''; try { pass = sessionStorage.getItem(SS_PASS) || ''; } catch (e) { /* ignore */ }
-  if (user) $('#lUser').value = user;
-  if (GAS_URL && user && pass) {
-    creds = { url: GAS_URL, user, pass, name: '' };
-    try { const r = await api('login', {}, 30000); creds.name = r.name || user; enterApp(); return; } catch (e) { creds.pass = ''; }
-  }
+function tryAutoLogin() {
+  let session;
+  try { session = safeParse(sessionStorage.getItem(SS_PASS), null); } catch (e) { /* ignore */ }
+  const sessionUrl = gasUrl(session?.url);
+  $('#lUrl').value = sessionUrl || gasUrl(lsGet(LS.url)) || gasUrl(GAS_URL);
+  $('#lUser').value = (sessionUrl && session.user) || lsGet(LS.user) || '';
+  if (sessionUrl && session.user && session.pass) login(sessionUrl, session.user, session.pass);
 }
 function enterApp() {
   $('#gate').hidden = true; $('#app').hidden = false;
@@ -1097,12 +1114,38 @@ $('#histList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.tar
 
 /* ---------- export (PNG / clipboard / PDF) ---------- */
 const PAGE_W = 794, PAGE_H = 1123, PAGE_PAD = 36;
+const exportScripts = new Map();
+function loadExportScript(globalName, path) {
+  if (window[globalName]) return Promise.resolve();
+  if (exportScripts.has(globalName)) return exportScripts.get(globalName);
+  const loaded = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/' + path;
+    const timer = setTimeout(failed, 15000);
+    function failed() {
+      clearTimeout(timer);
+      script.remove();
+      exportScripts.delete(globalName);
+      reject(new Error('โหลดไลบรารีส่งออกไฟล์ไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง'));
+    }
+    script.onload = () => {
+      if (!window[globalName]) { failed(); return; }
+      clearTimeout(timer);
+      resolve();
+    };
+    script.onerror = failed;
+    document.head.appendChild(script);
+  });
+  exportScripts.set(globalName, loaded);
+  return loaded;
+}
 function fileBase() {
   const n = (Q.quoteNo || 'quotation').replace(/[^\w\-]+/g, '_');
   const c = (Q.customer.name || '').trim().replace(/[\\/:*?"<>|\s]+/g, '_');
   return c ? `${n}_${c}` : n;
 }
 async function renderCanvas(scale) {
+  await loadExportScript('html2canvas', 'html2canvas/1.4.1/html2canvas.min.js');
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
   const box = $('#sandbox'); box.innerHTML = '';
   const clone = $('#doc').cloneNode(true); clone.removeAttribute('id');
@@ -1113,7 +1156,7 @@ async function renderCanvas(scale) {
   const marks = [...clone.querySelectorAll('.brk')].map(el => el.getBoundingClientRect().bottom - top);
   const s = Math.max(1, Math.min(scale, 15000 / h, Math.sqrt(16000000 / (PAGE_W * h))));
   try {
-    const canvas = await html2canvas(clone, { scale: s, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: PAGE_W });
+    const canvas = await window.html2canvas(clone, { scale: s, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: PAGE_W });
     return { canvas, marks, h };
   } finally { box.innerHTML = ''; }
 }
@@ -1143,9 +1186,9 @@ async function exportCopy() {
   } catch (e) { toast('สร้างภาพไม่สำเร็จ: ' + e.message, 'err'); } finally { busy(false); }
 }
 async function exportPDF() {
-  if (!window.jspdf) { toast('โหลดไลบรารี PDF ไม่สำเร็จ ตรวจอินเทอร์เน็ต', 'err'); return; }
   busy(true, 'กำลังสร้าง PDF A4…');
   try {
+    await loadExportScript('jspdf', 'jspdf/2.5.1/jspdf.umd.min.js');
     const { canvas, marks, h } = await renderCanvas(2);
     const s = canvas.width / PAGE_W;
     // choose page breaks at the bottom of whole blocks (rows, sections) where possible

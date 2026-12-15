@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print it now 3D — ใบเสนอราคา</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --ink:#10252E; --ink2:#183846; --teal:#0C8F8A; --teal-d:#087672; --mint:#5FD6CC;
+  --paper:#EEF2F1; --card:#fff; --line:#D5DEDB; --muted:#5C7079; --danger:#C23B3B; --ok:#1E8E5A; --warn:#B7791F;
+  --font:'Prompt','Noto Sans SC','Noto Sans Thai',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font-family:var(--font);background:var(--paper);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+.ic{width:16px;height:16px;flex:none}
+
+/* ---------- inputs ---------- */
+input,select,textarea{width:100%;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:inherit;font-size:13.5px;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+textarea{height:auto;min-height:64px;padding:8px 10px;resize:vertical;line-height:1.5}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(12,143,138,.18)}
+input.bad{border-color:var(--danger);background:#FFF6F6}
+input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(--teal);flex:none;padding:0}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f>label{font-size:12px;color:var(--muted);font-weight:500;display:flex;justify-content:space-between;gap:6px}
+.f>label em{font-style:normal;font-weight:400;color:#8CA0A6}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stack{display:grid;gap:10px}
+.iu{position:relative}
+.iu input{padding-right:42px}
+.iu span{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muted);pointer-events:none}
+.selw{display:grid;gap:4px}
+.selw .oth{height:32px}
+
+/* ---------- buttons ---------- */
+.btn{height:36px;padding:0 14px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:500;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn:hover{background:#F4F8F7;border-color:#C2CFCB}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.primary:hover{background:var(--teal-d)}
+.btn.sm{height:28px;padding:0 10px;font-size:12px}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.ib{width:30px;height:30px;border:0;background:transparent;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.ib:hover{background:#E6EEEC;color:var(--ink)}
+.ib.danger:hover{background:#FBE9E9;color:var(--danger)}
+.item.collapsed .ib[data-act=toggle] .ic{transform:rotate(-90deg)}
+
+/* ---------- login gate ---------- */
+.gate{position:fixed;inset:0;z-index:50;display:grid;grid-template-columns:1.1fr 1fr;background:#fff}
+.gate-art{position:relative;background:var(--ink);color:#fff;overflow:hidden;padding:56px;display:flex;flex-direction:column;justify-content:space-between}
+.gate-art svg{position:absolute;inset:0;width:100%;height:100%}
+.gate-art>*{position:relative}
+.gate-art h1{font-size:clamp(36px,4.6vw,60px);line-height:1.08;margin:0;font-weight:700;letter-spacing:-.02em}
+.gate-art p{margin:14px 0 0;color:#B9CECB;font-size:15px;max-width:30ch}
+.gate-art ul{margin:0;padding:0;list-style:none;color:#D8E6E4;font-size:14px;display:grid;gap:6px}
+.gate-form{display:flex;align-items:center;justify-content:center;padding:32px}
+.gate-form form{width:100%;max-width:380px;display:grid;gap:14px}
+.gate-form h2{margin:0 0 2px;font-size:24px;font-weight:600}
+.gate-form .sub{margin:0 0 8px;color:var(--muted);font-size:13.5px}
+.lerr{background:#FDEEEE;color:var(--danger);border:1px solid #F3CACA;border-radius:8px;padding:9px 12px;font-size:13px}
+.hint{font-size:12px;color:var(--muted)}
+
+/* ---------- app shell ---------- */
+#app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 16px;background:var(--ink);color:#fff}
+.brand-mini{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.brand-mini b{font-size:16px;font-weight:600}
+.brand-mini span{color:#8FB0AD;font-size:13px}
+.tools{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tools::-webkit-scrollbar{display:none}
+.tools .btn{background:transparent;border-color:rgba(255,255,255,.18);color:#fff;height:34px;padding:0 11px}
+.tools .btn:hover{background:rgba(255,255,255,.09)}
+.tools .btn.primary{background:var(--teal);border-color:var(--teal)}
+.tools .btn.primary:hover{background:#0FA39D}
+.tools .sep{width:1px;height:20px;background:rgba(255,255,255,.2);margin:0 4px;flex:none}
+#btnSave{position:relative}
+#btnSave.dirty::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#F5B82E;border:2px solid var(--ink)}
+
+.main{display:grid;grid-template-columns:minmax(380px,470px) 1fr;min-height:0}
+.editor{overflow:auto;padding:14px;border-right:1px solid var(--line)}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.sec>h3,.sec>summary{margin:0 0 12px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.sec>summary{cursor:pointer;list-style:none;margin:0}
+.sec>summary::-webkit-details-marker{display:none}
+.sec[open]>summary{margin-bottom:12px}
+.sec>summary .ic{transition:transform .15s;margin-left:auto;color:var(--muted)}
+.sec[open]>summary .ic{transform:rotate(180deg)}
+.badge{font-size:11.5px;font-weight:500;background:#E3F1EF;color:var(--teal-d);border-radius:99px;padding:1px 8px}
+.sec .row-add{margin-top:10px}
+
+.item{border:1px solid var(--line);border-radius:10px;background:#FBFCFC;padding:10px;margin-bottom:10px;transition:border-color .15s,box-shadow .15s}
+.item.is-active{border-color:var(--teal);box-shadow:0 0 0 3px rgba(12,143,138,.12)}
+.i-head{display:flex;align-items:center;gap:4px}
+.i-no{width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-right:4px}
+.i-name{border-color:transparent;background:transparent;font-weight:500;font-size:14px;padding:0 6px}
+.i-name:hover{background:#fff;border-color:var(--line)}
+.i-sum{display:none;font-size:12px;color:var(--muted);padding:2px 0 0 32px}
+.item.collapsed .i-sum{display:block}
+.item.collapsed .i-body{display:none}
+.i-body{display:grid;gap:10px;margin-top:10px}
+.i-foot{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.i-foot b{color:var(--ink);font-weight:600}
+.drop{border:1.5px dashed #BCCBC7;border-radius:10px;min-height:88px;display:flex;align-items:center;justify-content:center;gap:12px;padding:8px;color:var(--muted);text-align:center;background:#fff;transition:border-color .15s,background .15s}
+.drop[data-act=pick]{cursor:pointer}
+.drop.over,.drop[data-act=pick]:hover{border-color:var(--teal);background:#F2FAF9}
+.drop img{max-height:84px;max-width:55%;border-radius:6px;border:1px solid var(--line);object-fit:contain;background:#fff}
+.drop small{display:block;font-size:11.5px;color:#7E9399;margin-top:2px}
+.drop .acts{display:grid;gap:6px}
+.xrow{display:grid;grid-template-columns:1fr 112px 30px;gap:6px;align-items:start;margin-bottom:8px}
+.xrow .xname{grid-column:1/3;order:3}
+.pay-opts{display:grid;gap:8px}
+.chk{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+.chk input{margin:0}
+
+/* ---------- preview ---------- */
+.preview{display:flex;flex-direction:column;min-height:0;background:#CAD6D3}
+.pv-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;background:#E2EAE8;border-bottom:1px solid #B9C8C4;flex-wrap:wrap}
+.pv-bar .t{font-size:13px;color:var(--muted);font-weight:500}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:9px;padding:2px}
+.seg button{border:0;background:transparent;height:28px;min-width:52px;padding:0 12px;border-radius:7px;font-size:13px;font-weight:500;color:var(--muted)}
+.seg button.on{background:var(--ink);color:#fff}
+.stage{flex:1;overflow:auto;padding:24px}
+.paper-wrap{margin:0 auto;position:relative}
+.paper-scale{transform-origin:0 0;width:794px}
+
+/* ---------- drawer / toast / busy ---------- */
+.veil{position:fixed;inset:0;background:rgba(16,37,46,.45);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:#fff;z-index:41;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(16,37,46,.25);animation:slide .22s ease-out}
+@keyframes slide{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+.dr-head{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.dr-head h3{margin:0;font-size:16px;font-weight:600;flex:1}
+.dr-tools{padding:12px 16px;border-bottom:1px solid var(--line);position:relative}
+.dr-tools input{padding-left:34px}
+.dr-tools .ic{position:absolute;left:28px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.dr-list{flex:1;overflow:auto;padding:8px}
+.h-item{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:11px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.h-item:hover,.h-item:focus-visible{background:#F2F7F6;border-color:var(--line);outline:none}
+.h-item .no{font-weight:600}
+.h-item .dt{font-size:12px;color:var(--muted)}
+.h-item .nm{color:var(--muted);font-size:13px;grid-column:1}
+.h-item .tot{font-weight:600;text-align:right;grid-column:2;grid-row:1}
+.h-item .ib{grid-column:2;grid-row:2;justify-self:end;width:26px;height:26px}
+.empty{padding:36px 20px;text-align:center;color:var(--muted);font-size:13.5px}
+.skel{height:58px;border-radius:10px;margin:6px 4px;background:linear-gradient(90deg,#EDF2F1 25%,#F6F9F8 50%,#EDF2F1 75%);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+#toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:90;display:grid;gap:8px;justify-items:center;pointer-events:none;width:max-content;max-width:92vw}
+.toast{background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;box-shadow:0 8px 24px rgba(16,37,46,.3);animation:tin .2s ease-out}
+.toast.ok{background:var(--ok)}.toast.err{background:var(--danger)}.toast.warn{background:var(--warn)}
+@keyframes tin{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+#busy{position:fixed;inset:0;z-index:80;background:rgba(238,242,241,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-weight:500}
+.spin{width:30px;height:30px;border-radius:50%;border:3px solid #BFD3CF;border-top-color:var(--teal);animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+#sandbox{position:fixed;left:-10000px;top:0;width:794px;pointer-events:none}
+.tabs{display:none}
+
+/* ---------- A4 document ---------- */
+.doc{width:794px;min-height:1123px;background:#fff;color:#16303A;font-family:var(--font);font-size:12.5px;line-height:1.5;display:flex;flex-direction:column;box-shadow:0 12px 34px rgba(16,37,46,.22)}
+#sandbox .doc{box-shadow:none}
+.doc *{box-sizing:border-box}
+.d-head{position:relative;background:var(--ink);color:#fff;padding:34px 40px 30px;display:flex;justify-content:space-between;gap:24px;overflow:hidden}
+.d-head svg.layers{position:absolute;left:0;top:0;width:100%;height:100%}
+.d-brand,.d-meta{position:relative}
+.d-brand h1{font-size:36px;line-height:1.15;margin:0;font-weight:700;letter-spacing:-.015em}
+.d-brand .tag{color:var(--mint);font-size:12.5px;margin-top:2px}
+.d-contact{margin-top:14px;font-size:11.5px;line-height:1.7;color:#CBDAD8}
+.d-contact span{color:#8FB0AD;margin-right:8px}
+.d-meta{text-align:right;min-width:230px}
+.d-meta .title{font-size:24px;font-weight:600;line-height:1.2}
+.d-meta table{margin:12px 0 0 auto;border-collapse:collapse;font-size:12px}
+.d-meta td{padding:2px 0 2px 16px}
+.d-meta td:first-child{color:#9FBAB7}
+.d-meta td:last-child{font-weight:500}
+.d-bar{height:6px;background:var(--teal)}
+.d-body{flex:1;display:flex;flex-direction:column;padding:26px 40px 22px}
+.d-cust{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;background:#F1F6F5;border-radius:8px;padding:14px 16px}
+.d-cust h4,.d-sec h4{margin:0 0 2px;font-size:11.5px;font-weight:600;color:var(--teal-d)}
+.d-cust .wide{grid-column:1/3}
+.d-cust .v{font-size:13px}
+.d-tbl{width:100%;border-collapse:collapse;margin-top:20px;font-variant-numeric:tabular-nums}
+.d-tbl th{text-align:left;font-size:11.5px;font-weight:600;padding:0 8px 7px;border-bottom:1.5px solid var(--ink)}
+.d-tbl td{padding:12px 8px;border-bottom:1px solid #DCE5E2;vertical-align:top}
+.d-tbl .c{text-align:center}.d-tbl .r{text-align:right}
+.d-tbl th.c{text-align:center}.d-tbl th.r{text-align:right}
+.in{font-weight:600;font-size:13.5px;line-height:1.35}
+.spec{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px;margin-top:6px;font-size:11.5px}
+.spec span{color:#6A8289;margin-right:6px}
+.d-img{display:block;margin-top:9px;max-width:100%;max-height:132px;object-fit:contain;border:1px solid #DCE5E2;border-radius:4px;background:#fff}
+.bk{display:flex;justify-content:space-between;gap:8px;margin-bottom:7px}
+.bk b{display:block;font-weight:500}
+.bk small{display:block;font-size:11px;color:#6A8289}
+.bk i{font-style:normal;white-space:nowrap}
+.bk.sum{border-top:1px solid #DCE5E2;padding-top:6px;margin:0;font-weight:600}
+.bk.sum b{font-weight:600}
+.d-bottom{display:grid;grid-template-columns:1fr 262px;gap:28px;margin-top:20px;align-items:start}
+.d-sec{margin-bottom:12px}
+.d-sec h4{border-bottom:1px solid #DCE5E2;padding-bottom:3px;margin-bottom:5px}
+.d-sec p{margin:0}
+.d-sec ul,.d-sec ol{margin:0;padding-left:18px}
+.d-sec .bank{margin-top:5px;background:#F1F6F5;border-radius:6px;padding:7px 10px;font-size:12px}
+.d-sec.std{font-size:11px;color:#4B646C}
+.d-tot{font-variant-numeric:tabular-nums}
+.d-tot .tr{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #E6EDEB}
+.d-tot .tr b{font-weight:500;white-space:nowrap}
+.d-tot .tr b.m{color:#6A8289;font-weight:400}
+.d-tot .tr.sm{font-size:11.5px;color:#4B646C;border:0}
+.d-tot .grand{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:8px;padding:11px 14px;margin:10px 0 6px}
+.d-tot .grand span{font-size:12.5px}
+.d-tot .grand b{font-size:22px;font-weight:700;color:#fff;white-space:nowrap}
+.d-sign{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:auto;padding-top:56px;text-align:center;font-size:11.5px;color:#4B646C}
+.d-sign i{display:block;border-top:1px solid #8AA0A5;margin-bottom:5px}
+.d-foot{margin-top:18px;padding-top:10px;border-top:1px solid #DCE5E2;text-align:center;font-size:11px;color:#6A8289}
+
+/* ---------- responsive ---------- */
+@media (max-width:1180px){.tools .lbl{display:none}.tools .btn{padding:0 10px}}
+@media (max-width:900px){
+  .gate{grid-template-columns:1fr}.gate-art{display:none}
+  .main{grid-template-columns:1fr}
+  .editor,.preview{display:none}
+  body[data-tab=edit] .editor{display:block;border:0}
+  body[data-tab=view] .preview{display:flex}
+  .stage{padding:12px}
+  .brand-mini span{display:none}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;background:#fff;border-top:1px solid var(--line)}
+  .tabs button{border:0;background:transparent;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500;color:var(--muted)}
+  body[data-tab=edit] .tabs [data-tab=edit],body[data-tab=view] .tabs [data-tab=view]{color:var(--teal-d);box-shadow:inset 0 -3px 0 var(--teal)}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-tab="edit">
+
+<!-- ================= LOGIN GATE ================= -->
+<div id="gate" class="gate">
+  <div class="gate-art" id="gateArt">
+    <div>
+      <h1>Print it now 3D</h1>
+      <p>ระบบใบเสนอราคางานพิมพ์ 3D แบบ FDM</p>
+    </div>
+    <ul>
+      <li>ใบเสนอราคา 3 ภาษา ไทย / EN / 中文</li>
+      <li>บันทึกและเปิดย้อนหลังจาก Google Sheets</li>
+      <li>ส่งออกเป็น PNG ความละเอียดสูงและ PDF A4</li>
+    </ul>
+  </div>
+  <div class="gate-form">
+    <form id="loginForm" autocomplete="on">
+      <div>
+        <h2>เข้าสู่ระบบ</h2>
+        <p class="sub">ใส่ข้อมูลที่ตั้งไว้ใน Code.gs และ URL ของ Web App</p>
+      </div>
+      <div class="f"><label for="lUrl">Google Apps Script Web App URL</label>
+        <input id="lUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycbzMGwmpYyyB_IB5F1ehnevappdiyZgZely79gatiRYJUJXPrl7zJLrqP72UdrtB2vm0jw/exec"></div>
+      <div class="f"><label for="lUser">ชื่อผู้ใช้</label>
+        <input id="lUser" type="text" autocomplete="username" required></div>
+      <div class="f"><label for="lPass">รหัสผ่าน</label>
+        <input id="lPass" type="password" autocomplete="current-password" required></div>
+      <div id="lErr" class="lerr" hidden></div>
+      <button class="btn primary block" id="lBtn" type="submit" style="height:42px;font-size:14px">เข้าสู่ระบบ</button>
+      <div class="hint">URL จะถูกจำไว้ในเบราว์เซอร์นี้ ส่วนรหัสผ่านจะอยู่เฉพาะในแท็บนี้จนกว่าจะปิดหน้าต่าง</div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand-mini">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="6" y="3" width="14" height="3.5" rx="1.75" fill="#5FD6CC"/><rect x="4" y="8.5" width="18" height="3.5" rx="1.75" fill="#5FD6CC" opacity=".8"/><rect x="3" y="14" width="20" height="3.5" rx="1.75" fill="#5FD6CC" opacity=".6"/><rect x="4" y="19.5" width="18" height="3.5" rx="1.75" fill="#5FD6CC" opacity=".4"/></svg>
+      <b>Print it now 3D</b><span>ใบเสนอราคา</span>
+    </div>
+    <nav class="tools">
+      <button class="btn" data-act="history" title="ประวัติใบเสนอราคา"><i data-ic="history"></i><span class="lbl">ประวัติ</span></button>
+      <button class="btn" data-act="new" title="เริ่มใบใหม่"><i data-ic="plus"></i><span class="lbl">ใบใหม่</span></button>
+      <button class="btn primary" id="btnSave" data-act="save" title="บันทึกลง Google Sheets (Ctrl+S)"><i data-ic="save"></i><span class="lbl">บันทึกลงชีต</span></button>
+      <span class="sep"></span>
+      <button class="btn" data-act="copy" title="คัดลอกภาพ PNG 3x (Retina) ไปคลิปบอร์ด"><i data-ic="clip"></i><span class="lbl">Copy PNG 3x</span></button>
+      <button class="btn" data-act="png" title="ดาวน์โหลด PNG"><i data-ic="download"></i><span class="lbl">PNG</span></button>
+      <button class="btn" data-act="pdf" title="ส่งออก PDF A4"><i data-ic="file"></i><span class="lbl">PDF A4</span></button>
+      <span class="sep"></span>
+      <button class="btn" data-act="logout" title="ออกจากระบบ"><i data-ic="logout"></i></button>
+    </nav>
+  </header>
+
+  <div class="main">
+    <!-- ===== editor ===== -->
+    <aside class="editor" id="editor">
+      <details class="sec">
+        <summary>ข้อมูลร้าน (แสดงบนหัวเอกสาร)<i data-ic="chev"></i></summary>
+        <div class="stack">
+          <div class="g2">
+            <div class="f"><label>โทรศัพท์</label><input data-f="shop.phone"></div>
+            <div class="f"><label>LINE ID</label><input data-f="shop.line"></div>
+          </div>
+          <div class="f"><label>อีเมล</label><input data-f="shop.email" type="email"></div>
+          <div class="f"><label>ที่อยู่ร้าน</label><textarea data-f="shop.address" rows="2"></textarea></div>
+          <div class="f"><label>เลขบัญชี / PromptPay <em>แสดงเมื่อเลือกโอนเงิน</em></label><textarea data-f="shop.bankInfo" rows="2"></textarea></div>
+        </div>
+      </details>
+
+      <section class="sec">
+        <h3>เอกสาร</h3>
+        <div class="g3">
+          <div class="f"><label>เลขที่</label><input data-f="quoteNo"></div>
+          <div class="f"><label>วันที่</label><input type="date" data-f="date"></div>
+          <div class="f"><label>ยืนราคา</label><div class="iu"><input type="number" data-f="validDays" min="1" max="365" step="1"><span>วัน</span></div></div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>ลูกค้า</h3>
+        <div class="stack">
+          <div class="f"><label>ชื่อลูกค้า / บริษัท <em id="crmCount"></em></label><input data-f="customer.name" id="custName" list="crmList" autocomplete="off" placeholder="พิมพ์เพื่อค้นหาลูกค้าที่เคยบันทึก"></div>
+          <datalist id="crmList"></datalist>
+          <div class="f"><label>ช่องทางติดต่อ</label><input data-f="customer.contact" placeholder="เบอร์โทร / LINE / อีเมล"></div>
+          <div class="f"><label>ที่อยู่จัดส่ง</label><textarea data-f="customer.address" rows="3"></textarea></div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>รายการพิมพ์ FDM <span class="badge" id="itemCount">1</span></h3>
+        <div id="itemsList"></div>
+        <button class="btn block" data-act="addItem"><i data-ic="plus"></i>เพิ่มรายการพิมพ์</button>
+      </section>
+
+      <section class="sec">
+        <h3>บริการเสริมและค่าจัดส่ง</h3>
+        <div id="extrasList"></div>
+        <button class="btn block" data-act="addExtra"><i data-ic="plus"></i>เพิ่มบริการเสริม</button>
+        <div class="f" style="margin-top:12px"><label>ค่าจัดส่ง <em>เว้นว่าง = ไม่รวมค่าจัดส่ง</em></label>
+          <div class="iu"><input type="number" data-f="shipping" min="0" step="1" placeholder="ไม่รวมค่าจัดส่ง"><span>฿</span></div></div>
+      </section>
+
+      <section class="sec">
+        <h3>การชำระเงินและหมายเหตุ</h3>
+        <div class="stack">
+          <div class="pay-opts">
+            <label class="chk"><input type="radio" name="terms" data-f="payTerms" value="full">ชำระเต็มจำนวน 100% ก่อนเริ่มผลิต</label>
+            <label class="chk"><input type="radio" name="terms" data-f="payTerms" value="split">มัดจำ 50% / ชำระอีก 50% ก่อนจัดส่ง</label>
+          </div>
+          <div class="pay-opts">
+            <label class="chk"><input type="checkbox" data-f="payMethods.bank">โอนเงิน / พร้อมเพย์</label>
+            <label class="chk"><input type="checkbox" data-f="payMethods.cash">เงินสด</label>
+            <label class="chk"><input type="checkbox" data-f="payMethods.other">อื่นๆ</label>
+            <input data-f="payMethods.otherText" placeholder="ระบุช่องทางอื่น เช่น บัตรเครดิต">
+          </div>
+          <div class="f"><label>หมายเหตุ <em>1 บรรทัด = 1 ข้อ</em></label><textarea data-f="notes" rows="3"></textarea></div>
+          <label class="chk"><input type="checkbox" data-f="stdTerms">แสดงเงื่อนไขทั่วไปของงาน FDM ท้ายเอกสาร</label>
+        </div>
+      </section>
+      <div style="height:20px"></div>
+    </aside>
+
+    <!-- ===== preview ===== -->
+    <section class="preview">
+      <div class="pv-bar">
+        <span class="t">ตัวอย่างเอกสาร A4 · ภาษาเอกสาร</span>
+        <div class="seg" id="langSeg">
+          <button data-lang="th">ไทย</button><button data-lang="en">EN</button><button data-lang="cn">中文</button>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <div class="paper-wrap" id="pw"><div class="paper-scale" id="ps"><div class="doc" id="doc"></div></div></div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="tabs">
+    <button data-tab="edit"><i data-ic="pencil"></i>แก้ไข</button>
+    <button data-tab="view"><i data-ic="eye"></i>ตัวอย่าง</button>
+  </nav>
+</div>
+
+<!-- history drawer -->
+<div id="histVeil" class="veil" hidden></div>
+<aside id="hist" class="drawer" hidden aria-label="ประวัติใบเสนอราคา">
+  <div class="dr-head"><h3>ประวัติใบเสนอราคา</h3>
+    <button class="ib" data-act="histRefresh" title="รีเฟรช"><i data-ic="refresh"></i></button>
+    <button class="ib" data-act="histClose" title="ปิด"><i data-ic="x"></i></button></div>
+  <div class="dr-tools"><i data-ic="search"></i><input id="histQ" placeholder="ค้นหาเลขที่ / ชื่อลูกค้า"></div>
+  <div class="dr-list" id="histList"></div>
+</aside>
+
+<div id="busy" hidden><div class="spin"></div><div id="busyMsg"></div></div>
+<div id="toasts"></div>
+<div id="sandbox" aria-hidden="true"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Print it now 3D — Quotation System (frontend)
+   ===================================================================== */
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const uid = () => Math.random().toString(36).slice(2, 9);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nl = s => esc(s).replace(/\n/g, '<br>');
+const fmt = n => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtN = n => (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const safeImg = s => (typeof s === 'string' && s.startsWith('data:image/') && !/["'<>\s]/.test(s)) ? s : '';
+
+const ICONS = {
+  chev: '<polyline points="6 9 12 15 18 9"/>',
+  copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+  save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+  history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  clip: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  pencil: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
+};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg>`;
+const hydrateIcons = (root = document) => $$('[data-ic]', root).forEach(e => e.outerHTML = ic(e.dataset.ic));
+
+/* FDM "layer lines" texture (inline SVG so html2canvas can render it) */
+function layersSVG({ w, h, n, y0, dy, t0, dt, o0, dO, cls = '' }) {
+  let r = '';
+  for (let i = 0; i < n; i++) {
+    r += `<rect x="0" y="${(y0 + i * dy).toFixed(1)}" width="${w}" height="${(t0 + i * dt).toFixed(2)}" fill="#5FD6CC" opacity="${(o0 + i * dO).toFixed(3)}"/>`;
+  }
+  return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${r}</svg>`;
+}
+const DOC_LAYERS = layersSVG({ w: 794, h: 260, n: 26, y0: 56, dy: 7.4, t0: .6, dt: .13, o0: .04, dO: .009, cls: 'layers' });
+
+/* ---------- presets ---------- */
+const MATERIALS = [['PLA', 2.5], ['PETG', 3], ['ABS/ASA', 3.5], ['TPU', 4.5], ['PA-CF', 12]];
+const COLORS = ['Black', 'Grey', 'White', 'Red'];
+const PROFILES = ['0.20mm', '0.12mm', '0.08mm', '0.28mm'];
+const PATTERNS = ['Gyroid', 'Grid', 'Cubic', 'Honeycomb', 'Triangles', 'Lightning', 'Concentric', 'Rectilinear', 'Cross Hatch', 'Adaptive Cubic'];
+const EXTRA_KEYS = ['design', 'repair', 'finish', 'support', 'rush'];
+const rateOf = m => (MATERIALS.find(x => x[0] === m) || [])[1];
+
+/* ---------- i18n (document only) ---------- */
+const I18N = {
+  th: {
+    locale: 'th-TH-u-ca-buddhist', title: 'ใบเสนอราคา', tagline: 'บริการพริ้นท์ 3D ระบบ FDM', tel: 'โทร', email: 'อีเมล',
+    quoteNo: 'เลขที่', date: 'วันที่', valid: 'ยืนราคาถึง', customer: 'ลูกค้า', contact: 'ช่องทางติดต่อ', shipTo: 'ที่อยู่จัดส่ง',
+    no: '#', desc: 'รายการ', breakdown: 'รายละเอียดต้นทุน', qty: 'จำนวน', amount: 'จำนวนเงิน',
+    material: 'วัสดุ', color: 'สี', layer: 'ความละเอียดชั้น', infill: 'เนื้อใน',
+    matCost: 'ค่าวัสดุ', timeCost: 'ค่าเวลาพิมพ์', unit: 'ราคาต่อชิ้น', g: 'ก.', hr: 'ชม.',
+    subtotal: 'รวมค่าพิมพ์', shipping: 'ค่าจัดส่ง', shipExcl: 'ไม่รวม', shipNote: 'ราคานี้ไม่รวมค่าจัดส่ง', total: 'ยอดรวมสุทธิ',
+    payTerms: 'เงื่อนไขการชำระเงิน', full: 'ชำระเต็มจำนวน 100% ก่อนเริ่มผลิต', split: 'มัดจำ 50% ก่อนเริ่มผลิต และชำระอีก 50% ก่อนจัดส่ง',
+    deposit: 'มัดจำ 50%', balance: 'ชำระก่อนจัดส่ง 50%',
+    payMethods: 'ช่องทางชำระเงิน', bank: 'โอนเงิน / พร้อมเพย์', cash: 'เงินสด', other: 'อื่นๆ',
+    notes: 'หมายเหตุ', stdTitle: 'เงื่อนไขทั่วไป',
+    std: ['ขนาดชิ้นงานอาจคลาดเคลื่อนประมาณ ±0.2 มม. ตามลักษณะของงานพิมพ์ FDM', 'งาน FDM จะเห็นรอยชั้นพิมพ์ตามธรรมชาติ และเฉดสีอาจต่างจากภาพบนหน้าจอเล็กน้อย', 'เริ่มผลิตหลังได้รับการยืนยันและชำระเงินตามเงื่อนไขที่ระบุ'],
+    sellerSign: 'ผู้เสนอราคา', buyerSign: 'ลูกค้าอนุมัติ', thanks: 'ขอบคุณที่ใช้บริการ Print it now 3D',
+    colors: { Black: 'ดำ', Grey: 'เทา', White: 'ขาว', Red: 'แดง' },
+    extra: { design: 'ออกแบบ / CAD 3D', repair: 'ซ่อมแซมไฟล์โมเดล', finish: 'งานตกแต่งผิว (ขัด / พ่นสี)', support: 'ถอดซัพพอร์ตและเก็บงาน', rush: 'งานด่วน' }
+  },
+  en: {
+    locale: 'en-GB', title: 'Quotation', tagline: 'FDM 3D Printing Service', tel: 'Tel', email: 'Email',
+    quoteNo: 'Quote No.', date: 'Date', valid: 'Valid until', customer: 'Customer', contact: 'Contact', shipTo: 'Shipping address',
+    no: '#', desc: 'Item', breakdown: 'Cost breakdown', qty: 'Qty', amount: 'Amount',
+    material: 'Material', color: 'Color', layer: 'Layer height', infill: 'Infill',
+    matCost: 'Material', timeCost: 'Print time', unit: 'Unit price', g: 'g', hr: 'hr',
+    subtotal: 'Printing subtotal', shipping: 'Shipping', shipExcl: 'Excluded', shipNote: 'Shipping excluded', total: 'Grand total',
+    payTerms: 'Payment terms', full: '100% upfront before production', split: '50% deposit before production, 50% before shipping',
+    deposit: '50% deposit', balance: '50% before shipping',
+    payMethods: 'Payment methods', bank: 'Bank transfer / PromptPay', cash: 'Cash', other: 'Other',
+    notes: 'Notes', stdTitle: 'General terms',
+    std: ['Dimensions may vary by about ±0.2 mm, typical for FDM printing.', 'Layer lines are visible by nature of the FDM process; colors may differ slightly from on-screen images.', 'Production starts once the order is confirmed and payment is received as stated.'],
+    sellerSign: 'Issued by', buyerSign: 'Customer approval', thanks: 'Thank you for choosing Print it now 3D',
+    colors: { Black: 'Black', Grey: 'Grey', White: 'White', Red: 'Red' },
+    extra: { design: 'Design / 3D CAD', repair: 'Model repair', finish: 'Finishing (sanding / painting)', support: 'Support removal & cleanup', rush: 'Rush order' }
+  },
+  cn: {
+    locale: 'zh-CN', title: '报价单', tagline: 'FDM 3D 打印服务', tel: '电话', email: '邮箱',
+    quoteNo: '报价单号', date: '日期', valid: '有效期至', customer: '客户', contact: '联系方式', shipTo: '收货地址',
+    no: '#', desc: '项目', breakdown: '费用明细', qty: '数量', amount: '金额',
+    material: '材料', color: '颜色', layer: '层高', infill: '填充',
+    matCost: '材料费', timeCost: '打印工时费', unit: '单价', g: '克', hr: '小时',
+    subtotal: '打印费小计', shipping: '运费', shipExcl: '不含', shipNote: '价格不含运费', total: '应付总额',
+    payTerms: '付款条款', full: '生产前一次性支付 100%', split: '生产前支付 50% 定金，发货前支付其余 50%',
+    deposit: '50% 定金', balance: '发货前支付 50%',
+    payMethods: '付款方式', bank: '银行转账 / PromptPay', cash: '现金', other: '其他',
+    notes: '备注', stdTitle: '一般条款',
+    std: ['FDM 打印件尺寸可能有约 ±0.2 mm 的公差。', 'FDM 工艺会有可见的层纹，颜色可能与屏幕显示略有差异。', '订单确认并按约定付款后开始生产。'],
+    sellerSign: '报价人', buyerSign: '客户确认', thanks: '感谢选择 Print it now 3D',
+    colors: { Black: '黑色', Grey: '灰色', White: '白色', Red: '红色' },
+    extra: { design: '3D 建模 / CAD 设计', repair: '模型修复', finish: '表面处理（打磨 / 喷漆）', support: '支撑拆除与清理', rush: '加急费' }
+  }
+};
+
+/* ---------- storage keys ---------- */
+const LS = { url: 'pin3d_url', user: 'pin3d_user', shop: 'pin3d_shop', crm: 'pin3d_crm', draft: 'pin3d_draft', lang: 'pin3d_lang', seq: 'pin3d_seq' };
+const SS_PASS = 'pin3d_pass';
+
+/* ---------- state ---------- */
+let creds = { url: '', user: '', pass: '' };
+let SHOP = Object.assign({ phone: '08x-xxx-xxxx', line: '@printitnow3d', email: 'hello@printitnow3d.com', address: 'กรุงเทพมหานคร ประเทศไทย', bankInfo: '' }, safeParse(lsGet(LS.shop), {}));
+let CRM = safeParse(lsGet(LS.crm), []);
+let lang = ['th', 'en', 'cn'].includes(lsGet(LS.lang)) ? lsGet(LS.lang) : 'th';
+let Q = null, dirty = false, activeItem = null, draftTimer = null;
+const collapsed = new Set();
+
+function safeParse(s, fb) { try { return s ? JSON.parse(s) : fb; } catch (e) { return fb; } }
+
+function newItem(o = {}) {
+  return Object.assign({ name: '', material: 'PLA', color: 'Black', profile: '0.20mm', infill: 15, pattern: 'Gyroid', qty: 1, grams: 0, gramRate: 2.5, hours: 0, hourRate: 50, img: '' }, o, { id: o.id || uid() });
+}
+function nextNo(peek) {
+  const d = new Date();
+  const ymd = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  const seq = safeParse(lsGet(LS.seq), {});
+  const n = (seq[ymd] || 0) + 1;
+  if (!peek) { const keep = {}; keep[ymd] = n; lsSet(LS.seq, JSON.stringify(keep)); }
+  return `PIN-${ymd}-${String(n).padStart(3, '0')}`;
+}
+function blankQuote() {
+  return { quoteNo: '', date: todayISO(), validDays: 15, customer: { name: '', contact: '', address: '' }, items: [newItem()], extras: [], shipping: '', payTerms: 'full', payMethods: { bank: true, cash: false, other: false, otherText: '' }, notes: '', stdTerms: true, rowIndex: null };
+}
+function newQuote() { const q = blankQuote(); q.quoteNo = nextNo(); return q; }
+function normalizeQuote(r) {
+  const q = Object.assign(blankQuote(), r || {});
+  q.customer = Object.assign({ name: '', contact: '', address: '' }, (r && r.customer) || {});
+  q.items = ((r && r.items && r.items.length) ? r.items : [{}]).map(x => newItem(x));
+  q.extras = ((r && r.extras) || []).map(x => ({ id: x.id || uid(), key: x.key || 'custom', name: x.name || '', price: x.price ?? 0 }));
+  q.payMethods = Object.assign({ bank: true, cash: false, other: false, otherText: '' }, (r && r.payMethods) || {});
+  q.validDays = +q.validDays || 15;
+  q.stdTerms = q.stdTerms !== false;
+  q.shipping = (q.shipping === null || q.shipping === undefined) ? '' : q.shipping;
+  return q;
+}
+function fromServer(s) {
+  const o = s.options || {};
+  if (['th', 'en', 'cn'].includes(o.lang)) setLang(o.lang, true);
+  return normalizeQuote({ quoteNo: s.quoteNo, date: s.date || todayISO(), validDays: o.validDays ?? 15, customer: s.customer, items: s.items, extras: o.extras, shipping: o.shipping ?? '', payTerms: o.payTerms || 'full', payMethods: o.payMethods, notes: o.notes || '', stdTerms: o.stdTerms !== false, rowIndex: s.rowIndex });
+}
+
+/* ---------- calculation ---------- */
+function calc(q = Q) {
+  const items = q.items.map(it => {
+    const m = (+it.grams || 0) * (+it.gramRate || 0);
+    const t = (+it.hours || 0) * (+it.hourRate || 0);
+    const qty = Math.max(1, +it.qty || 1);
+    const unit = m + t;
+    return { m, t, unit, qty, line: unit * qty };
+  });
+  const sub = items.reduce((a, b) => a + b.line, 0);
+  const ex = q.extras.reduce((a, e) => a + (+e.price || 0), 0);
+  const ship = (q.shipping === '' || q.shipping == null) ? null : (+q.shipping || 0);
+  return { items, sub, ex, ship, total: sub + ex + (ship || 0) };
+}
+
+/* ---------- toast / busy ---------- */
+function toast(msg, type = '', ms = 3200) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type; el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => el.remove(), ms);
+}
+function busy(on, msg = '') { $('#busy').hidden = !on; $('#busyMsg').textContent = msg; }
+
+/* ---------- API ---------- */
+async function api(action, data = {}, timeout = 120000) {
+  if (!creds.url) throw new Error('ยังไม่ได้ตั้งค่า URL ของ Web App');
+  const ctl = new AbortController();
+  const tm = setTimeout(() => ctl.abort(), timeout);
+  try {
+    const res = await fetch(creds.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // simple request: no CORS preflight
+      body: JSON.stringify(Object.assign({ action, user: creds.user, pass: creds.pass }, data)),
+      signal: ctl.signal, redirect: 'follow'
+    });
+    const txt = await res.text();
+    let j;
+    try { j = JSON.parse(txt); } catch (e) { throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ใช่ JSON — ตรวจว่า Deploy เป็น Web App (Who has access: Anyone) และ URL ลงท้ายด้วย /exec'); }
+    if (!j.ok) {
+      const err = new Error(j.code === 401 ? 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' : (j.error || 'เกิดข้อผิดพลาด'));
+      err.code = j.code; throw err;
+    }
+    return j;
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('หมดเวลาเชื่อมต่อ ลองใหม่อีกครั้ง');
+    if (e instanceof TypeError) throw new Error('เชื่อมต่อ Web App ไม่ได้ — ตรวจ URL และสิทธิ์การเข้าถึง');
+    throw e;
+  } finally { clearTimeout(tm); }
+}
+function apiFail(e) {
+  if (e.code === 401) { toast(e.message, 'err'); logout(); return; }
+  toast(e.message || 'เกิดข้อผิดพลาด', 'err', 5000);
+}
+
+/* ---------- login ---------- */
+async function doLogin(ev) {
+  ev.preventDefault();
+  const url = $('#lUrl').value.trim();
+  const btn = $('#lBtn'), err = $('#lErr');
+  err.hidden = true;
+  if (!/^https:\/\//i.test(url)) { err.textContent = 'URL ต้องขึ้นต้นด้วย https:// และลงท้ายด้วย /exec'; err.hidden = false; return; }
+  creds = { url, user: $('#lUser').value.trim(), pass: $('#lPass').value };
+  btn.disabled = true; btn.textContent = 'กำลังตรวจสอบ…';
+  try {
+    await api('login', {}, 45000);
+    lsSet(LS.url, url); lsSet(LS.user, creds.user);
+    try { sessionStorage.setItem(SS_PASS, creds.pass); } catch (e) { /* ignore */ }
+    enterApp();
+  } catch (e) {
+    err.textContent = e.message; err.hidden = false;
+  } finally { btn.disabled = false; btn.textContent = 'เข้าสู่ระบบ'; }
+}
+function logout() {
+  try { sessionStorage.removeItem(SS_PASS); } catch (e) { /* ignore */ }
+  creds.pass = ''; $('#lPass').value = '';
+  $('#app').hidden = true; $('#gate').hidden = false;
+}
+async function tryAutoLogin() {
+  const url = lsGet(LS.url), user = lsGet(LS.user);
+  let pass = ''; try { pass = sessionStorage.getItem(SS_PASS) || ''; } catch (e) { /* ignore */ }
+  if (url) $('#lUrl').value = url;
+  if (user) $('#lUser').value = user;
+  if (url && user && pass) {
+    creds = { url, user, pass };
+    try { await api('login', {}, 30000); enterApp(); return; } catch (e) { creds.pass = ''; }
+  }
+}
+function enterApp() {
+  $('#gate').hidden = true; $('#app').hidden = false;
+  syncCustomers();
+  fitPaper();
+}
+
+/* ---------- field binding ---------- */
+function resolve(path) {
+  const p = path.split('.');
+  let o = p[0] === 'shop' ? SHOP : Q, i = p[0] === 'shop' ? 1 : 0;
+  for (; i < p.length - 1; i++) {
+    if (!o) return [null, null];
+    o = Array.isArray(o) ? o.find(x => x.id === p[i]) : o[p[i]];
+  }
+  return [o, p[p.length - 1]];
+}
+function fillStatic() {
+  $$('#editor [data-f]').forEach(el => {
+    if (el.closest('#itemsList,#extrasList')) return;
+    const [o, k] = resolve(el.dataset.f);
+    const v = o ? o[k] : '';
+    if (el.type === 'checkbox') el.checked = !!v;
+    else if (el.type === 'radio') el.checked = (v === el.value);
+    else el.value = v ?? '';
+  });
+}
+function onField(el) {
+  const f = el.dataset.f;
+  const [o, k] = resolve(f);
+  if (!o) return;
+  let v;
+  if (el.type === 'checkbox') v = el.checked;
+  else if (el.type === 'radio') { if (!el.checked) return; v = el.value; }
+  else if (el.type === 'number') v = el.value === '' ? '' : Number(el.value);
+  else v = el.value;
+  if (el.tagName === 'SELECT' && v === '__other') return;
+
+  if (k === 'material' && o.gramRate !== undefined) {
+    const oldR = rateOf(o.material), newR = rateOf(v);
+    if (newR != null && (o.gramRate === oldR || o.gramRate === '')) {
+      o.gramRate = newR;
+      const inp = $(`[data-f="items.${o.id}.gramRate"]`);
+      if (inp) inp.value = newR;
+    }
+  }
+  o[k] = v;
+  if (el.hasAttribute('min') || el.hasAttribute('max')) {
+    el.classList.toggle('bad', v !== '' && ((el.min !== '' && v < +el.min) || (el.max !== '' && v > +el.max)));
+  }
+  if (f.startsWith('shop.')) lsSet(LS.shop, JSON.stringify(SHOP)); else markDirty();
+  if (f.startsWith('items.')) updateItemFooter(o.id);
+  renderDoc();
+}
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.f) onField(e.target); });
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (!el.dataset) return;
+  // clamp numeric ranges
+  if (el.type === 'number' && el.dataset.f && el.value !== '') {
+    let v = +el.value;
+    if (el.min !== '' && v < +el.min) v = +el.min;
+    if (el.max !== '' && v > +el.max) v = +el.max;
+    if (v !== +el.value) { el.value = v; onField(el); toast(`ปรับค่าให้อยู่ในช่วง ${fmtN(+el.min)}–${fmtN(+el.max)}`, 'warn'); }
+  }
+  // "other…" dropdowns
+  if (el.tagName === 'SELECT' && el.hasAttribute('data-other')) {
+    const oth = el.parentElement.querySelector('.oth');
+    if (el.value === '__other') { oth.hidden = false; oth.focus(); }
+    else { oth.hidden = true; oth.value = ''; }
+  }
+  // CRM autofill
+  if (el.id === 'custName') {
+    const hit = CRM.find(c => c.name.trim().toLowerCase() === el.value.trim().toLowerCase());
+    if (hit) { Q.customer.contact = hit.contact || ''; Q.customer.address = hit.address || ''; fillStatic(); renderDoc(); markDirty(); toast('ดึงข้อมูลลูกค้าเดิมแล้ว', 'ok', 1800); }
+  }
+  // extras preset select
+  if (el.hasAttribute('data-xk')) {
+    const x = Q.extras.find(e2 => e2.id === el.closest('[data-x]').dataset.x);
+    x.key = el.value;
+    if (x.key === 'design') x.price = Math.min(10000, Math.max(50, +x.price || 50));
+    renderExtras(); renderDoc(); markDirty();
+  }
+});
+
+/* ---------- editor rendering ---------- */
+function selOther(path, val, presets) {
+  const isP = presets.includes(val);
+  const opts = presets.map(p => `<option ${p === val ? 'selected' : ''}>${esc(p)}</option>`).join('')
+    + `<option value="__other" ${(!isP && val) ? 'selected' : ''}>อื่นๆ…</option>`;
+  return `<div class="selw"><select data-f="${path}" data-other>${opts}</select><input class="oth" data-f="${path}" placeholder="ระบุเอง" value="${isP ? '' : esc(val)}" ${(isP || !val) ? 'hidden' : ''}></div>`;
+}
+function dropHTML(it) {
+  if (it.img) {
+    return `<img src="${safeImg(it.img)}" alt=""><div class="acts"><button class="btn sm" data-act="pick">เปลี่ยนรูป</button><button class="btn sm" data-act="rmimg">ลบรูป</button><small>Ctrl+V วางรูปใหม่ได้</small></div>`;
+  }
+  return `${ic('image')}<div><b>คลิกเพื่ออัปโหลด</b> หรือลากไฟล์มาวาง<small>หรือกด Ctrl+V เพื่อวางภาพจาก Bambu Studio</small></div>`;
+}
+function itemCard(it, i) {
+  const id = it.id, p = k => `items.${id}.${k}`;
+  return `<div class="item${collapsed.has(id) ? ' collapsed' : ''}${activeItem === id ? ' is-active' : ''}" data-item="${id}">
+  <div class="i-head"><span class="i-no">${i + 1}</span>
+    <input class="i-name" data-f="${p('name')}" value="${esc(it.name)}" placeholder="ชื่อชิ้นงาน เช่น ที่วางโทรศัพท์">
+    <button class="ib" data-act="toggle" title="ย่อ / ขยาย">${ic('chev')}</button>
+    <button class="ib" data-act="dup" title="ทำซ้ำรายการ">${ic('copy')}</button>
+    <button class="ib danger" data-act="del" title="ลบรายการ">${ic('trash')}</button></div>
+  <div class="i-sum"></div>
+  <div class="i-body">
+    <div class="g3">
+      <div class="f"><label>วัสดุ</label>${selOther(p('material'), it.material, MATERIALS.map(m => m[0]))}</div>
+      <div class="f"><label>สีพื้นฐาน</label>${selOther(p('color'), it.color, COLORS)}</div>
+      <div class="f"><label>โปรไฟล์ชั้นพิมพ์</label>${selOther(p('profile'), it.profile, PROFILES)}</div>
+    </div>
+    <div class="g3">
+      <div class="f"><label>Infill</label><div class="iu"><input type="number" data-f="${p('infill')}" value="${it.infill}" min="0" max="100" step="1"><span>%</span></div></div>
+      <div class="f"><label>รูปแบบ Infill</label>${selOther(p('pattern'), it.pattern, PATTERNS)}</div>
+      <div class="f"><label>จำนวน</label><div class="iu"><input type="number" data-f="${p('qty')}" value="${it.qty}" min="1" max="100000" step="1"><span>ชิ้น</span></div></div>
+    </div>
+    <div class="g2">
+      <div class="f"><label>น้ำหนักวัสดุ / ชิ้น</label><div class="iu"><input type="number" data-f="${p('grams')}" value="${it.grams}" min="0" step="0.1"><span>g</span></div></div>
+      <div class="f"><label>ราคาวัสดุ <em>0.2–1,000</em></label><div class="iu"><input type="number" data-f="${p('gramRate')}" value="${it.gramRate}" min="0.2" max="1000" step="0.1"><span>฿/g</span></div></div>
+      <div class="f"><label>เวลาพิมพ์ / ชิ้น</label><div class="iu"><input type="number" data-f="${p('hours')}" value="${it.hours}" min="0" step="0.1"><span>hr</span></div></div>
+      <div class="f"><label>ค่าเครื่อง <em>15–400</em></label><div class="iu"><input type="number" data-f="${p('hourRate')}" value="${it.hourRate}" min="15" max="400" step="1"><span>฿/hr</span></div></div>
+    </div>
+    <div class="f"><label>ภาพจาก Bambu Studio <em>ย่อเหลือสูงสุด 720px</em></label>
+      <div class="drop" data-drop ${it.img ? '' : 'data-act="pick"'}>${dropHTML(it)}</div>
+      <input type="file" accept="image/*" hidden data-file></div>
+    <div class="i-foot"><span>ราคาต่อชิ้น <b class="i-unit"></b></span><span>รวมรายการนี้ <b class="i-line"></b></span></div>
+  </div></div>`;
+}
+function renderItems() {
+  $('#itemsList').innerHTML = Q.items.map(itemCard).join('');
+  $('#itemCount').textContent = Q.items.length;
+  Q.items.forEach(it => updateItemFooter(it.id));
+}
+function updateItemFooter(id) {
+  const idx = Q.items.findIndex(i => i.id === id);
+  const card = $(`[data-item="${id}"]`);
+  if (idx < 0 || !card) return;
+  const it = Q.items[idx], r = calc().items[idx];
+  $('.i-unit', card).textContent = '฿' + fmt(r.unit);
+  $('.i-line', card).textContent = `฿${fmt(r.line)} (×${r.qty})`;
+  $('.i-sum', card).textContent = `${it.material}, ${it.color}, ${it.profile} × ${r.qty} ชิ้น — ฿${fmt(r.line)}`;
+}
+function renderExtras() {
+  $('#extrasList').innerHTML = Q.extras.map(x => {
+    const isD = x.key === 'design';
+    const opts = EXTRA_KEYS.map(k => `<option value="${k}" ${x.key === k ? 'selected' : ''}>${esc(I18N.th.extra[k])}</option>`).join('') + `<option value="custom" ${x.key === 'custom' ? 'selected' : ''}>กำหนดเอง</option>`;
+    return `<div class="xrow" data-x="${x.id}">
+      <select data-xk>${opts}</select>
+      <div class="iu"><input type="number" data-f="extras.${x.id}.price" value="${x.price}" min="${isD ? 50 : 0}" max="${isD ? 10000 : 1000000}" step="1"><span>฿</span></div>
+      <button class="ib danger" data-act="xdel" title="ลบ">${ic('trash')}</button>
+      <input class="xname" data-f="extras.${x.id}.name" value="${esc(x.name)}" placeholder="ชื่อบริการ" ${x.key === 'custom' ? '' : 'hidden'}>
+    </div>`;
+  }).join('') + (Q.extras.some(x => x.key === 'design') ? '<div class="hint" style="margin-bottom:6px">ค่าออกแบบ / CAD อยู่ในช่วง 50–10,000 ฿</div>' : '');
+}
+function renderAll() {
+  fillStatic(); renderItems(); renderExtras(); renderCRM(); renderDoc(); syncDirtyUI();
+}
+function renderCRM() {
+  $('#crmList').innerHTML = CRM.map(c => `<option value="${esc(c.name)}">`).join('');
+  $('#crmCount').textContent = CRM.length ? `มี ${CRM.length} ราย` : '';
+}
+
+/* ---------- editor actions (delegated) ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (b) {
+    const act = b.dataset.act, card = b.closest('[data-item]');
+    if (act === 'save') return saveQuote();
+    if (act === 'history') return openHistory();
+    if (act === 'histClose') return closeHistory();
+    if (act === 'histRefresh') return loadHistory();
+    if (act === 'new') return resetQuote();
+    if (act === 'copy') return exportCopy();
+    if (act === 'png') return exportPNG();
+    if (act === 'pdf') return exportPDF();
+    if (act === 'logout') return logout();
+    if (act === 'addItem') {
+      const last = Q.items[Q.items.length - 1] || {};
+      const it = newItem({ material: last.material, color: last.color, profile: last.profile, pattern: last.pattern, infill: last.infill, gramRate: last.gramRate, hourRate: last.hourRate });
+      Q.items.push(it); activeItem = it.id; renderItems(); renderDoc(); markDirty();
+      $(`[data-item="${it.id}"] .i-name`).focus(); return;
+    }
+    if (act === 'addExtra') { Q.extras.push({ id: uid(), key: 'design', name: '', price: 500 }); renderExtras(); renderDoc(); markDirty(); return; }
+    if (act === 'xdel') { const id = b.closest('[data-x]').dataset.x; Q.extras = Q.extras.filter(x => x.id !== id); renderExtras(); renderDoc(); markDirty(); return; }
+    if (card) {
+      const id = card.dataset.item, it = Q.items.find(i => i.id === id);
+      if (act === 'toggle') { collapsed.has(id) ? collapsed.delete(id) : collapsed.add(id); card.classList.toggle('collapsed'); return; }
+      if (act === 'dup') { const c = newItem(Object.assign({}, it, { id: undefined, name: it.name ? it.name + ' (copy)' : '' })); Q.items.splice(Q.items.indexOf(it) + 1, 0, c); renderItems(); renderDoc(); markDirty(); return; }
+      if (act === 'del') {
+        if (Q.items.length === 1) { Q.items[0] = newItem(); } else Q.items = Q.items.filter(i => i.id !== id);
+        collapsed.delete(id); renderItems(); renderDoc(); markDirty(); return;
+      }
+      if (act === 'pick') { e.stopPropagation(); $('[data-file]', card).click(); return; }
+      if (act === 'rmimg') { it.img = ''; refreshDrop(id); renderDoc(); markDirty(); return; }
+    }
+  }
+  const tab = e.target.closest('.tabs [data-tab]');
+  if (tab) { document.body.dataset.tab = tab.dataset.tab; fitPaper(); }
+  const lg = e.target.closest('#langSeg [data-lang]');
+  if (lg) setLang(lg.dataset.lang);
+});
+function setActive(id) {
+  if (activeItem === id) return;
+  activeItem = id;
+  $$('.item').forEach(c => c.classList.toggle('is-active', c.dataset.item === id));
+}
+document.addEventListener('focusin', e => { const c = e.target.closest && e.target.closest('.item'); if (c) setActive(c.dataset.item); });
+document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest('.item'); if (c) setActive(c.dataset.item); });
+
+/* ---------- images ---------- */
+const WEBP_OK = (() => { try { return document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp'); } catch (e) { return false; } })();
+async function compressImage(file, maxH = 720, q = 0.8) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('อ่านไฟล์ภาพไม่ได้')); i.src = url; });
+    const h = Math.min(maxH, img.naturalHeight);
+    const w = Math.round(img.naturalWidth * (h / img.naturalHeight));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, w, h);
+    return cv.toDataURL(WEBP_OK ? 'image/webp' : 'image/jpeg', q);
+  } finally { URL.revokeObjectURL(url); }
+}
+async function setItemImage(id, file) {
+  const it = Q.items.find(i => i.id === id);
+  if (!it || !file) return;
+  if (!file.type.startsWith('image/')) { toast('รองรับเฉพาะไฟล์รูปภาพ', 'warn'); return; }
+  try {
+    it.img = await compressImage(file);
+    refreshDrop(id); renderDoc(); markDirty();
+    const n = Q.items.indexOf(it) + 1;
+    toast(`ใส่ภาพที่รายการ #${n} แล้ว (~${Math.round(it.img.length * 0.75 / 1024)} KB)`, 'ok', 2200);
+  } catch (e) { toast(e.message, 'err'); }
+}
+function refreshDrop(id) {
+  const it = Q.items.find(i => i.id === id), box = $(`[data-item="${id}"] [data-drop]`);
+  if (!box) return;
+  box.innerHTML = dropHTML(it);
+  if (it.img) box.removeAttribute('data-act'); else box.setAttribute('data-act', 'pick');
+}
+document.addEventListener('change', e => {
+  if (e.target.matches('[data-file]')) {
+    const id = e.target.closest('[data-item]').dataset.item;
+    setItemImage(id, e.target.files[0]); e.target.value = '';
+  }
+});
+document.addEventListener('dragover', e => { const d = e.target.closest && e.target.closest('[data-drop]'); if (d) { e.preventDefault(); d.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('[data-drop]'); if (d) d.classList.remove('over'); });
+document.addEventListener('drop', e => {
+  const d = e.target.closest && e.target.closest('[data-drop]');
+  if (!d) return;
+  e.preventDefault(); d.classList.remove('over');
+  setItemImage(d.closest('[data-item]').dataset.item, e.dataTransfer.files[0]);
+});
+document.addEventListener('paste', e => {
+  if (!Q || $('#app').hidden) return;
+  const f = [...(e.clipboardData ? e.clipboardData.items : [])].find(i => i.kind === 'file' && i.type.startsWith('image/'));
+  if (!f) return; // normal text paste
+  e.preventDefault();
+  let id = Q.items.some(i => i.id === activeItem) ? activeItem : null;
+  if (!id) { const empty = Q.items.find(i => !i.img); id = (empty || Q.items[Q.items.length - 1]).id; }
+  setItemImage(id, f.getAsFile());
+});
+
+/* ---------- document rendering ---------- */
+function renderDoc() {
+  const t = I18N[lang], c = calc(), q = Q, S = SHOP;
+  const m = n => '฿' + fmt(n);
+  const fd = (iso, add = 0) => {
+    const d = new Date(iso + 'T00:00:00'); if (isNaN(d)) return '—';
+    d.setDate(d.getDate() + add);
+    return d.toLocaleDateString(t.locale, { day: 'numeric', month: 'long', year: 'numeric' });
+  };
+  const exName = e => (e.key && e.key !== 'custom') ? t.extra[e.key] : (e.name || '—');
+
+  const contact = [[t.tel, S.phone], ['LINE', S.line], [t.email, S.email], [null, S.address]]
+    .filter(x => x[1]).map(([k, v]) => `<div>${k ? `<span>${esc(k)}</span>` : ''}${nl(v)}</div>`).join('');
+
+  const rows = q.items.map((it, i) => {
+    const r = c.items[i], img = safeImg(it.img);
+    return `<tr class="brk"><td class="c">${i + 1}</td>
+      <td><div class="in">${esc(it.name) || '—'}</div>
+        <div class="spec"><div><span>${t.material}</span>${esc(it.material)}</div><div><span>${t.color}</span>${esc(t.colors[it.color] || it.color)}</div>
+        <div><span>${t.layer}</span>${esc(it.profile)}</div><div><span>${t.infill}</span>${fmtN(it.infill)}% ${esc(it.pattern)}</div></div>
+        ${img ? `<img class="d-img" src="${img}" alt="">` : ''}</td>
+      <td><div class="bk"><div><b>${t.matCost}</b><small>${fmtN(it.grams)} ${t.g} × ฿${fmtN(it.gramRate)}/${t.g}</small></div><i>${m(r.m)}</i></div>
+        <div class="bk"><div><b>${t.timeCost}</b><small>${fmtN(it.hours)} ${t.hr} × ฿${fmtN(it.hourRate)}/${t.hr}</small></div><i>${m(r.t)}</i></div>
+        <div class="bk sum"><b>${t.unit}</b><i>${m(r.unit)}</i></div></td>
+      <td class="c">${r.qty}</td><td class="r"><b>${m(r.line)}</b></td></tr>`;
+  }).join('');
+
+  const exRows = q.extras.map(e => `<div class="tr"><span>${esc(exName(e))}</span><b>${m(e.price)}</b></div>`).join('');
+  const split = q.payTerms === 'split';
+  const methods = [];
+  if (q.payMethods.bank) methods.push(t.bank);
+  if (q.payMethods.cash) methods.push(t.cash);
+  if (q.payMethods.other) methods.push(q.payMethods.otherText || t.other);
+  const noteLines = String(q.notes || '').split('\n').map(s => s.trim()).filter(Boolean);
+  if (c.ship == null) noteLines.push(t.shipNote);
+
+  $('#doc').innerHTML = `
+  <div class="d-head">${DOC_LAYERS}
+    <div class="d-brand"><h1>Print it now 3D</h1><div class="tag">${t.tagline}</div><div class="d-contact">${contact}</div></div>
+    <div class="d-meta"><div class="title">${t.title}</div>
+      <table><tr><td>${t.quoteNo}</td><td>${esc(q.quoteNo) || '—'}</td></tr><tr><td>${t.date}</td><td>${fd(q.date)}</td></tr><tr><td>${t.valid}</td><td>${fd(q.date, +q.validDays || 0)}</td></tr></table></div>
+  </div><div class="d-bar"></div>
+  <div class="d-body">
+    <div class="d-cust brk"><div><h4>${t.customer}</h4><div class="v">${esc(q.customer.name) || '—'}</div></div>
+      <div><h4>${t.contact}</h4><div class="v">${esc(q.customer.contact) || '—'}</div></div>
+      <div class="wide"><h4>${t.shipTo}</h4><div class="v">${nl(q.customer.address) || '—'}</div></div></div>
+    <table class="d-tbl"><thead><tr><th class="c" style="width:28px">${t.no}</th><th>${t.desc}</th><th style="width:208px">${t.breakdown}</th><th class="c" style="width:46px">${t.qty}</th><th class="r" style="width:88px">${t.amount}</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="d-bottom brk">
+      <div>
+        <div class="d-sec"><h4>${t.payTerms}</h4><p>${split ? t.split : t.full}</p></div>
+        ${methods.length ? `<div class="d-sec"><h4>${t.payMethods}</h4><p>${esc(methods.join(' / '))}</p>${(q.payMethods.bank && S.bankInfo) ? `<div class="bank">${nl(S.bankInfo)}</div>` : ''}</div>` : ''}
+        ${noteLines.length ? `<div class="d-sec"><h4>${t.notes}</h4><ul>${noteLines.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
+        ${q.stdTerms ? `<div class="d-sec std"><h4>${t.stdTitle}</h4><ol>${t.std.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>` : ''}
+      </div>
+      <div class="d-tot">
+        <div class="tr"><span>${t.subtotal}</span><b>${m(c.sub)}</b></div>
+        ${exRows}
+        <div class="tr"><span>${t.shipping}</span>${c.ship == null ? `<b class="m">${t.shipExcl}</b>` : `<b>${m(c.ship)}</b>`}</div>
+        <div class="grand"><span>${t.total}</span><b>${m(c.total)}</b></div>
+        ${split ? `<div class="tr sm"><span>${t.deposit}</span><b>${m(c.total * 0.5)}</b></div><div class="tr sm"><span>${t.balance}</span><b>${m(c.total * 0.5)}</b></div>` : ''}
+      </div>
+    </div>
+    <div class="d-sign brk"><div><i></i>${t.sellerSign}</div><div><i></i>${t.buyerSign}</div></div>
+    <div class="d-foot">${t.thanks}</div>
+  </div>`;
+  fitPaper();
+}
+function fitPaper() {
+  const stage = $('#stage'), doc = $('#doc'); if (!stage || !doc || !stage.clientWidth) return;
+  const k = Math.min(1, (stage.clientWidth - (window.innerWidth <= 900 ? 24 : 48)) / 794) || 1;
+  $('#ps').style.transform = `scale(${k})`;
+  $('#pw').style.width = (794 * k) + 'px';
+  $('#pw').style.height = (doc.offsetHeight * k) + 'px';
+}
+window.addEventListener('resize', fitPaper);
+function setLang(l, silent) {
+  lang = l; lsSet(LS.lang, l);
+  $$('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === l));
+  if (Q) { renderDoc(); if (!silent) markDirty(); }
+}
+
+/* ---------- dirty / draft ---------- */
+function markDirty() {
+  dirty = true; syncDirtyUI();
+  clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 800);
+}
+function syncDirtyUI() { $('#btnSave').classList.toggle('dirty', dirty); }
+function saveDraft() {
+  if (!lsSet(LS.draft, JSON.stringify(Q))) {
+    const lite = JSON.parse(JSON.stringify(Q)); lite.items.forEach(i => i.img = '');
+    lsSet(LS.draft, JSON.stringify(lite));
+  }
+}
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (!$('#app').hidden) saveQuote(); }
+  if (e.key === 'Escape' && !$('#hist').hidden) closeHistory();
+});
+
+/* ---------- CRM ---------- */
+function upsertCRM(c) {
+  const name = (c.name || '').trim(); if (!name) return;
+  const i = CRM.findIndex(x => x.name.trim().toLowerCase() === name.toLowerCase());
+  const rec = { name, contact: c.contact || '', address: c.address || '' };
+  if (i >= 0) CRM[i] = rec; else CRM.unshift(rec);
+  lsSet(LS.crm, JSON.stringify(CRM)); renderCRM();
+}
+async function syncCustomers() {
+  try {
+    const r = await api('customers', {}, 45000);
+    const have = new Set(CRM.map(c => c.name.trim().toLowerCase()));
+    (r.customers || []).forEach(c => { if (!have.has(String(c.name).trim().toLowerCase())) CRM.push(c); });
+    lsSet(LS.crm, JSON.stringify(CRM)); renderCRM();
+  } catch (e) { if (e.code === 401) apiFail(e); }
+}
+
+/* ---------- save / reset ---------- */
+function buildPayload() {
+  const c = calc();
+  return {
+    quoteNo: Q.quoteNo.trim(), date: Q.date, total: Math.round(c.total * 100) / 100,
+    customer: Q.customer,
+    items: Q.items,
+    options: { validDays: Q.validDays, extras: Q.extras, shipping: Q.shipping, payTerms: Q.payTerms, payMethods: Q.payMethods, notes: Q.notes, stdTerms: Q.stdTerms, lang }
+  };
+}
+async function saveQuote() {
+  if (!Q.quoteNo.trim()) { toast('กรุณาใส่เลขที่ใบเสนอราคา', 'warn'); return; }
+  if (!Q.customer.name.trim()) { toast('กรุณาใส่ชื่อลูกค้าก่อนบันทึก', 'warn'); $('#custName').focus(); return; }
+  const btn = $('#btnSave'); btn.disabled = true;
+  busy(true, 'กำลังบันทึกลง Google Sheets…');
+  try {
+    const r = await api('save', { quote: buildPayload() });
+    Q.rowIndex = r.rowIndex; dirty = false; syncDirtyUI(); upsertCRM(Q.customer);
+    saveDraft();
+    toast(`บันทึก ${Q.quoteNo} แล้ว (แถว ${r.rowIndex}${r.chunkCount ? `, รูป ${r.chunkCount} chunk` : ''})`, 'ok');
+  } catch (e) { apiFail(e); }
+  finally { busy(false); btn.disabled = false; }
+}
+function resetQuote() {
+  if (dirty && !confirm('มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการเริ่มใบใหม่หรือไม่?')) return;
+  Q = newQuote(); collapsed.clear(); activeItem = null; dirty = false;
+  try { localStorage.removeItem(LS.draft); } catch (e) { /* ignore */ }
+  renderAll(); toast('เริ่มใบเสนอราคาใหม่แล้ว', '', 1800);
+}
+
+/* ---------- history ---------- */
+let histData = [];
+function openHistory() { $('#hist').hidden = false; $('#histVeil').hidden = false; $('#histQ').value = ''; loadHistory(); }
+function closeHistory() { $('#hist').hidden = true; $('#histVeil').hidden = true; }
+$('#histVeil').addEventListener('click', closeHistory);
+async function loadHistory() {
+  $('#histList').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  try { const r = await api('list'); histData = r.items || []; renderHistory(); }
+  catch (e) { $('#histList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; apiFail(e); }
+}
+function renderHistory() {
+  const term = $('#histQ').value.trim().toLowerCase();
+  const list = histData.filter(x => !term || (x.QuoteNo + ' ' + x.CustomerName).toLowerCase().includes(term));
+  $('#histList').innerHTML = list.length ? list.map(x => `
+    <div class="h-item" tabindex="0" data-row="${x.RowIndex}" data-no="${esc(x.QuoteNo)}">
+      <div><span class="no">${esc(x.QuoteNo)}</span> <span class="dt">${esc(x.Date)}</span></div>
+      <div class="tot">฿${fmt(x.Total)}</div>
+      <div class="nm">${esc(x.CustomerName) || '—'}</div>
+      <button class="ib danger" data-hdel title="ลบ">${ic('trash')}</button>
+    </div>`).join('')
+    : `<div class="empty">${histData.length ? 'ไม่พบรายการที่ตรงกับคำค้น' : 'ยังไม่มีใบเสนอราคาในชีต<br>กด “บันทึกลงชีต” เพื่อเก็บใบแรก'}</div>`;
+}
+$('#histQ').addEventListener('input', renderHistory);
+$('#histList').addEventListener('click', async e => {
+  const item = e.target.closest('.h-item'); if (!item) return;
+  const row = +item.dataset.row, no = item.dataset.no;
+  if (e.target.closest('[data-hdel]')) {
+    if (!confirm(`ลบใบเสนอราคา ${no} ออกจากชีต? การลบนี้ย้อนกลับไม่ได้`)) return;
+    busy(true, 'กำลังลบ…');
+    try { await api('delete', { rowIndex: row, quoteNo: no }); toast('ลบแล้ว', 'ok'); if (Q.quoteNo === no) Q.rowIndex = null; await loadHistory(); }
+    catch (err) { apiFail(err); } finally { busy(false); }
+    return;
+  }
+  if (dirty && !confirm('มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการเปิดใบนี้แทนหรือไม่?')) return;
+  busy(true, 'กำลังโหลดใบเสนอราคาและรูปภาพ…');
+  try {
+    const r = await api('get', { rowIndex: row, quoteNo: no });
+    Q = fromServer(r.quote); collapsed.clear(); activeItem = null; dirty = false;
+    renderAll(); closeHistory(); document.body.dataset.tab = 'view';
+    if (window.innerWidth > 900) document.body.dataset.tab = 'edit';
+    toast(`เปิด ${Q.quoteNo} แล้ว`, 'ok', 1800);
+  } catch (err) { apiFail(err); } finally { busy(false); }
+});
+$('#histList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('h-item')) e.target.click(); });
+
+/* ---------- export (PNG / clipboard / PDF) ---------- */
+const PAGE_W = 794, PAGE_H = 1123, PAGE_PAD = 36;
+function fileBase() {
+  const n = (Q.quoteNo || 'quotation').replace(/[^\w\-]+/g, '_');
+  const c = (Q.customer.name || '').trim().replace(/[\\/:*?"<>|\s]+/g, '_');
+  return c ? `${n}_${c}` : n;
+}
+async function renderCanvas(scale) {
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const box = $('#sandbox'); box.innerHTML = '';
+  const clone = $('#doc').cloneNode(true); clone.removeAttribute('id');
+  box.appendChild(clone);
+  await Promise.all([...clone.querySelectorAll('img')].map(i => i.complete ? 1 : new Promise(r => { i.onload = i.onerror = r; })));
+  const h = clone.offsetHeight;
+  const top = clone.getBoundingClientRect().top;
+  const marks = [...clone.querySelectorAll('.brk')].map(el => el.getBoundingClientRect().bottom - top);
+  const s = Math.max(1, Math.min(scale, 15000 / h, Math.sqrt(16000000 / (PAGE_W * h))));
+  try {
+    const canvas = await html2canvas(clone, { scale: s, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: PAGE_W });
+    return { canvas, marks, h };
+  } finally { box.innerHTML = ''; }
+}
+const toBlob = (cv, type = 'image/png', q) => new Promise(res => cv.toBlob(res, type, q));
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function exportPNG() {
+  busy(true, 'กำลังสร้างไฟล์ PNG…');
+  try { const { canvas } = await renderCanvas(2); download(await toBlob(canvas), fileBase() + '.png'); toast('ดาวน์โหลด PNG แล้ว', 'ok'); }
+  catch (e) { toast('สร้าง PNG ไม่สำเร็จ: ' + e.message, 'err'); } finally { busy(false); }
+}
+async function exportCopy() {
+  busy(true, 'กำลังสร้างภาพ 3x…');
+  try {
+    const { canvas } = await renderCanvas(3);
+    const blob = await toBlob(canvas);
+    try {
+      if (!navigator.clipboard || !window.ClipboardItem) throw new Error('no clipboard');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      toast('คัดลอกภาพ PNG 3x ไปคลิปบอร์ดแล้ว', 'ok');
+    } catch (err) {
+      download(blob, fileBase() + '@3x.png');
+      toast('เบราว์เซอร์ไม่อนุญาตให้คัดลอก จึงดาวน์โหลดไฟล์ให้แทน (ต้องเปิดผ่าน https)', 'warn', 5000);
+    }
+  } catch (e) { toast('สร้างภาพไม่สำเร็จ: ' + e.message, 'err'); } finally { busy(false); }
+}
+async function exportPDF() {
+  if (!window.jspdf) { toast('โหลดไลบรารี PDF ไม่สำเร็จ ตรวจอินเทอร์เน็ต', 'err'); return; }
+  busy(true, 'กำลังสร้าง PDF A4…');
+  try {
+    const { canvas, marks, h } = await renderCanvas(2);
+    const s = canvas.width / PAGE_W;
+    // choose page breaks at the bottom of whole blocks (rows, sections) where possible
+    const slices = [];
+    if (h <= PAGE_H + 2) slices.push([0, h]);
+    else {
+      let pos = 0, idx = 0;
+      while (pos < h - 1) {
+        const usable = PAGE_H - PAGE_PAD - (idx ? PAGE_PAD : 0);
+        let end = pos + usable;
+        if (end >= h) end = h;
+        else {
+          const best = Math.max(0, ...marks.filter(b => b > pos + usable * 0.55 && b <= end));
+          if (best) end = best;
+        }
+        slices.push([pos, end]); pos = end; idx++;
+      }
+    }
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    slices.forEach(([a, b], i) => {
+      const pg = document.createElement('canvas'); pg.width = Math.round(PAGE_W * s); pg.height = Math.round(PAGE_H * s);
+      const ctx = pg.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, pg.width, pg.height);
+      const dy = i ? PAGE_PAD : 0;
+      ctx.drawImage(canvas, 0, a * s, canvas.width, (b - a) * s, 0, dy * s, canvas.width, (b - a) * s);
+      if (i) pdf.addPage();
+      pdf.addImage(pg.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+    });
+    pdf.save(fileBase() + '.pdf');
+    toast(`ส่งออก PDF แล้ว (${slices.length} หน้า)`, 'ok');
+  } catch (e) { toast('สร้าง PDF ไม่สำเร็จ: ' + e.message, 'err'); } finally { busy(false); }
+}
+
+/* ---------- boot ---------- */
+(function init() {
+  $('#gateArt').insertAdjacentHTML('afterbegin', layersSVG({ w: 600, h: 900, n: 46, y0: 250, dy: 14.5, t0: .8, dt: .22, o0: .03, dO: .0065 }));
+  hydrateIcons();
+  $('#loginForm').addEventListener('submit', doLogin);
+
+  const draft = safeParse(lsGet(LS.draft), null);
+  if (draft && draft.items) { Q = normalizeQuote(draft); dirty = true; setTimeout(() => toast('กู้คืนฉบับร่างล่าสุดแล้ว', '', 2200), 600); }
+  else Q = newQuote();
+  setLang(lang, true);
+  renderAll();
+  if (window.ResizeObserver) new ResizeObserver(fitPaper).observe($('#doc'));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPaper);
+  tryAutoLogin();
+})();
+</script>
+</body>
+</html>
